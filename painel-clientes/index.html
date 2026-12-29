@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Painel de Clientes</title>
+<style>
+  :root {
+    --bg: #eef1f5; --surface: #fff; --ink: #14203a; --muted: #5a6681; --line: #d5dbe6;
+    --accent: #2447c8; --on-accent: #fff; --danger: #b3261e;
+    --ok: #17663a; --ok-bg: #dcf1e4; --warn: #7d4a00; --warn-bg: #fdebc8; --off: #55607a; --off-bg: #e4e8ef;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1523; --surface: #18213a; --ink: #e9edf7; --muted: #a0abc6; --line: #2c385a;
+      --accent: #93acff; --on-accent: #0f1523; --danger: #ff9d94;
+      --ok: #8fe0b0; --ok-bg: #143b28; --warn: #ffd285; --warn-bg: #463107; --off: #b4bdd3; --off-bg: #2a3452;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 64px; }
+  h1, h2, h3, p { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-weight: 600; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.link { border: 0; background: none; color: var(--accent); padding: 8px; }
+  .btn.danger { color: var(--danger); }
+
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header h1 { font-size: 1.1rem; }
+
+  .aviso { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }
+
+  .resumo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; padding: 24px 0 20px; }
+  .resumo strong { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .resumo .principal strong { font-size: 4.25rem; line-height: .95; letter-spacing: -.04em; }
+  .resumo span { color: var(--muted); }
+
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .filtros button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 20px; background: transparent; }
+  .filtros button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .filtros b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+  input, select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  label { display: block; font-size: .9rem; font-weight: 600; }
+  label > input, label > select { margin-top: 4px; font-weight: 400; font-size: 1rem; }
+
+  #lista { list-style: none; margin: 16px 0 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  #lista > li { padding: 16px; }
+  #lista > li + li { border-top: 1px solid var(--line); }
+  .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .topo > div { min-width: 0; }
+  .topo h2 { font-size: 1.1rem; overflow-wrap: anywhere; }
+  .topo a { display: inline-block; padding: 4px 0; color: var(--accent); overflow-wrap: anywhere; }
+  .assinaturas { list-style: none; margin: 8px 0 0; padding: 0; }
+  .assinaturas li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px dashed var(--line); }
+  .assinaturas .nome { font-weight: 600; overflow-wrap: anywhere; }
+  .assinaturas .valor { text-align: right; font-variant-numeric: tabular-nums; }
+  .assinaturas .det { color: var(--muted); font-size: .9rem; }
+  .status { justify-self: end; align-self: start; padding: 1px 10px; border-radius: 12px; font-size: .85rem; font-weight: 600; }
+  .status.ativa { color: var(--ok); background: var(--ok-bg); }
+  .status.pendente { color: var(--warn); background: var(--warn-bg); }
+  .status.cancelada { color: var(--off); background: var(--off-bg); }
+  .sem { color: var(--muted); margin-top: 6px; }
+
+  .vazio { margin-top: 16px; padding: 40px 20px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); }
+  .vazio p { margin-bottom: 14px; }
+
+  footer { margin-top: 24px; color: var(--muted); font-size: .9rem; }
+  footer .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); }
+  dialog::backdrop { background: rgb(8 12 24 / .6); }
+  dialog form { padding: 20px 16px; display: grid; gap: 14px; }
+  dialog h2 { font-size: 1.25rem; }
+  dialog h3 { font-size: 1rem; }
+  fieldset { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  fieldset > * { min-width: 0; }
+  fieldset .cheio { grid-column: 1 / -1; }
+  .erro { color: var(--danger); font-weight: 600; }
+  .filtros .tipos { border-color: transparent; color: var(--accent); font-weight: 600; }
+  #listaTipos { list-style: none; margin: 0; padding: 0; }
+  #listaTipos li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; align-items: center; gap: 8px; padding: 6px 0; }
+  #listaTipos strong { overflow-wrap: anywhere; }
+  .rodape { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rodape .danger { margin-right: auto; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Painel de Clientes</h1>
+    <button class="btn primary" id="novo">Novo cliente</button>
+  </header>
+
+  <p class="aviso" id="aviso" role="status" hidden></p>
+
+  <section class="resumo" aria-label="Resumo">
+    <div class="principal"><strong id="totalClientes">0</strong><span id="rotuloClientes">clientes</span></div>
+    <div><strong id="totalAtivas">0</strong><span>assinaturas ativas</span></div>
+    <div><strong id="receita">R$ 0,00</strong><span>receita por mês</span></div>
+  </section>
+
+  <div class="filtros" id="filtros" role="group" aria-label="Filtrar por tipo de plano"></div>
+  <input type="search" id="busca" placeholder="Buscar escolinha, Instagram ou assinatura" aria-label="Buscar">
+
+  <ul id="lista"></ul>
+  <div class="vazio" id="vazio" hidden>
+    <p id="vazioTexto"></p>
+    <button class="btn primary" id="vazioNovo">Cadastrar cliente</button>
+  </div>
+
+  <footer>
+    <p>Os dados ficam só neste navegador. Exporte um backup de vez em quando, ou para levar os clientes a outro aparelho.</p>
+    <div class="acoes">
+      <button class="btn" id="exportar">Exportar backup</button>
+      <button class="btn" id="importar">Importar backup</button>
+      <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    </div>
+  </footer>
+</main>
+
+<dialog id="dialogo" aria-labelledby="tituloForm">
+  <form id="form" novalidate>
+    <h2 id="tituloForm">Novo cliente</h2>
+    <label>Nome da escolinha<input id="nome" maxlength="120" autocomplete="off"></label>
+    <label>Instagram da escolinha<input id="instagram" placeholder="@escolinha" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+    <h3>Assinaturas</h3>
+    <div id="linhas" style="display:grid;gap:12px"></div>
+    <button type="button" class="btn" id="addLinha">Adicionar assinatura</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+    <div class="rodape">
+      <button type="button" class="btn danger" id="excluir" hidden>Excluir cliente</button>
+      <button type="button" class="btn" id="cancelar">Cancelar</button>
+      <button type="submit" class="btn primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogoTipos" aria-labelledby="tituloTipos">
+  <form id="formTipo" novalidate>
+    <h2 id="tituloTipos">Tipos de plano</h2>
+    <fieldset>
+      <label class="cheio">Nome do novo tipo<input id="tipoNome" maxlength="60" placeholder="Ex.: Básico" autocomplete="off"></label>
+      <label class="cheio">Cobrança a cada<select id="tipoCobranca"></select></label>
+      <button type="submit" class="btn primary cheio">Cadastrar tipo</button>
+    </fieldset>
+    <p class="erro" id="erroTipo" role="alert" hidden></p>
+    <ul id="listaTipos"></ul>
+    <div class="rodape"><button type="button" class="btn" id="fecharTipos">Fechar</button></div>
+  </form>
+</dialog>
+
+<datalist id="servicos"><option value="App"><option value="Site"><option value="App + Site"></datalist>
+
+<script>
+"use strict";
+
+/* ---------- Configuração ---------- */
+const PLANOS_INICIAIS = [["Mensal", 1], ["Trimestral", 3], ["Semestral", 6], ["Anual", 12]];
+const COBRANCAS = [[1, "1 mês"], [2, "2 meses"], [3, "3 meses"], [6, "6 meses"], [12, "1 ano"], [0, "Só 1 vez"]];
+const NOVO_TIPO = "\u0000novo";
+const STATUS = { ativa: "Ativa", pendente: "Pendente", cancelada: "Cancelada" };
+
+/* ---------- Banco local (IndexedDB) ----------
+   clientes:    { id, nome, instagram, criadoEm }
+   assinaturas: { id, clienteId, servico, plano, valor, inicio, status }
+   planos:      { nome, meses }   meses = 0 é pagamento único */
+const Banco = {
+  db: null,
+  abrir() {
+    return new Promise((ok, falha) => {
+      const req = indexedDB.open("painel-clientes", 2);
+      req.onupgradeneeded = ev => {
+        if (ev.oldVersion < 1) {
+          req.result.createObjectStore("clientes", { keyPath: "id" });
+          req.result.createObjectStore("assinaturas", { keyPath: "id" }).createIndex("clienteId", "clienteId");
+        }
+        const ps = req.result.createObjectStore("planos", { keyPath: "nome" });
+        PLANOS_INICIAIS.forEach(([nome, meses]) => ps.put({ nome, meses }));
+      };
+      req.onblocked = () => avisar("Feche as outras abas do painel para atualizar o banco local.");
+      req.onsuccess = () => { this.db = req.result; ok(); };
+      req.onerror = () => falha(req.error);
+    });
+  },
+  transacao(modo, fn) {
+    return new Promise((ok, falha) => {
+      const tx = this.db.transaction(["clientes", "assinaturas", "planos"], modo);
+      const saida = fn(tx.objectStore("clientes"), tx.objectStore("assinaturas"), tx.objectStore("planos"));
+      tx.oncomplete = () => ok(saida);
+      tx.onerror = tx.onabort = () => falha(tx.error);
+    });
+  },
+  async listar() {
+    const [c, a] = await this.transacao("readonly", (cs, as) => [cs.getAll(), as.getAll()]);
+    return c.result.map(cli => ({ ...cli, assinaturas: a.result.filter(x => x.clienteId === cli.id) }));
+  },
+  // Apaga as assinaturas antigas do cliente e, em seguida, executa `depois`.
+  limparAssinaturas(as, id, depois) {
+    const req = as.index("clienteId").getAllKeys(id);
+    req.onsuccess = () => { req.result.forEach(k => as.delete(k)); if (depois) depois(); };
+  },
+  async listarPlanos() {
+    const req = await this.transacao("readonly", (cs, as, ps) => ps.getAll());
+    return req.result.sort((a, b) => (a.meses || 999) - (b.meses || 999) || a.nome.localeCompare(b.nome, "pt-BR"));
+  },
+  salvarPlano(p) { return this.transacao("readwrite", (cs, as, ps) => { ps.put(p); }); },
+  excluirPlano(nome) { return this.transacao("readwrite", (cs, as, ps) => { ps.delete(nome); }); },
+  salvar(lista, planosNovos = []) {
+    return this.transacao("readwrite", (cs, as, ps) => {
+      planosNovos.forEach(p => ps.put(p));
+      for (const { assinaturas, ...cli } of lista) {
+        cs.put(cli);
+        this.limparAssinaturas(as, cli.id, () => assinaturas.forEach(a => as.put({ ...a, clienteId: cli.id })));
+      }
+    });
+  },
+  excluir(id) {
+    return this.transacao("readwrite", (cs, as) => { cs.delete(id); this.limparAssinaturas(as, id); });
+  }
+};
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const moeda = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const semAcento = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const dataBR = iso => iso.split("-").reverse().join("/");
+const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+function el(tag, props = {}, ...filhos) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...filhos);
+  return n;
+}
+// Aceita "@nome", "nome" ou o link do perfil. Devolve null se for inválido.
+function limparInstagram(txt) {
+  const u = txt.trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").split(/[/?#]/)[0];
+  return u === "" ? "" : /^[A-Za-z0-9._]{1,30}$/.test(u) ? u.toLowerCase() : null;
+}
+// Aceita "99,90", "99.90" e "1.234,56". Devolve null se for inválido.
+function lerValor(txt) {
+  let t = txt.replace(/R\$|\s/g, "");
+  if (t === "") return 0;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  return /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : null;
+}
+function avisar(msg) { $("aviso").textContent = msg; $("aviso").hidden = !msg; }
+
+/* ---------- Tela ---------- */
+let clientes = [], planos = [], filtro = null, editando = null;
+
+const receitaMensal = a => {
+  const p = planos.find(x => x.nome === a.plano), meses = p ? p.meses : 1;
+  return meses ? a.valor / meses : 0;
+};
+
+async function recarregar() {
+  planos = await Banco.listarPlanos();
+  if (filtro && !planos.some(p => p.nome === filtro)) filtro = null;
+  clientes = (await Banco.listar()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  desenhar();
+}
+
+function desenhar() {
+  const ativas = clientes.flatMap(c => c.assinaturas).filter(a => a.status === "ativa");
+  $("totalClientes").textContent = clientes.length;
+  $("rotuloClientes").textContent = clientes.length === 1 ? "cliente" : "clientes";
+  $("totalAtivas").textContent = ativas.length;
+  $("receita").textContent = moeda(ativas.reduce((s, a) => s + receitaMensal(a), 0));
+
+  const temPlano = (c, p) => c.assinaturas.some(a => a.plano === p);
+  $("filtros").replaceChildren(...[null, ...planos.map(p => p.nome)].map(p => {
+    const b = el("button", { type: "button" }, p || "Todos", el("b", { textContent: p ? clientes.filter(c => temPlano(c, p)).length : clientes.length }));
+    b.setAttribute("aria-pressed", filtro === p);
+    b.onclick = () => { filtro = p; desenhar(); };
+    return b;
+  }), el("button", { type: "button", className: "tipos", textContent: "Editar tipos", onclick: () => abrirTipos() }));
+
+  const termo = semAcento($("busca").value.trim().replace(/^@/, ""));
+  const visiveis = clientes.filter(c =>
+    (!filtro || temPlano(c, filtro)) &&
+    semAcento([c.nome, c.instagram, ...c.assinaturas.map(a => a.servico)].join(" ")).includes(termo));
+
+  $("lista").replaceChildren(...visiveis.map(linhaCliente));
+  $("lista").hidden = !visiveis.length;
+  $("vazio").hidden = !!visiveis.length;
+  $("vazioNovo").hidden = !!clientes.length;
+  $("vazioTexto").textContent = clientes.length ? "Nenhum cliente encontrado com esse filtro." : "Você ainda não cadastrou nenhuma escolinha.";
+}
+
+function linhaCliente(c) {
+  const info = el("div", {}, el("h2", { textContent: c.nome }));
+  if (c.instagram) info.append(el("a", { href: "https://www.instagram.com/" + c.instagram + "/", target: "_blank", rel: "noopener noreferrer", textContent: "@" + c.instagram }));
+  const editar = el("button", { type: "button", className: "btn link", textContent: "Editar", onclick: () => abrirForm(c) });
+  editar.setAttribute("aria-label", "Editar " + c.nome);
+  const corpo = c.assinaturas.length
+    ? el("ul", { className: "assinaturas" }, ...c.assinaturas.map(a => el("li", {},
+        el("span", { className: "nome", textContent: a.servico }),
+        el("span", { className: "valor", textContent: moeda(a.valor) }),
+        el("span", { className: "det", textContent: "Plano " + a.plano + (a.inicio ? ", desde " + dataBR(a.inicio) : "") }),
+        el("span", { className: "status " + a.status, textContent: STATUS[a.status] }))))
+    : el("p", { className: "sem", textContent: "Sem assinatura" });
+  return el("li", {}, el("div", { className: "topo" }, info, editar), corpo);
+}
+
+/* ---------- Formulário ---------- */
+function linhaAssinatura(a = {}) {
+  const campo = (rotulo, input, cls = "") => el("label", { className: cls }, rotulo, input);
+  const opcoes = (pares, atual) => {
+    const s = el("select", {}, ...pares.map(([v, t]) => el("option", { value: v, textContent: t })));
+    s.value = atual;
+    return s;
+  };
+  const servico = el("input", { value: a.servico || "", placeholder: "Ex.: App", maxLength: 80, autocomplete: "off" });
+  servico.setAttribute("list", "servicos");
+  const plano = el("select");
+  let planoAtual = a.plano || (planos[0] ? planos[0].nome : "");
+  const preencherPlanos = escolhido => {
+    if (escolhido) planoAtual = escolhido;
+    const nomes = planos.map(p => p.nome);
+    if (planoAtual && !nomes.includes(planoAtual)) planoAtual = a.plano && nomes.includes(a.plano) ? a.plano : nomes[0] || "";
+    plano.replaceChildren(...nomes.map(n => el("option", { value: n, textContent: n })), el("option", { value: NOVO_TIPO, textContent: "+ Cadastrar outro tipo" }));
+    if (!nomes.length) plano.prepend(el("option", { value: "", textContent: "Escolha" }));
+    plano.value = planoAtual;
+  };
+  preencherPlanos();
+  plano.onchange = () => {
+    if (plano.value !== NOVO_TIPO) { planoAtual = plano.value; return; }
+    plano.value = planoAtual;
+    abrirTipos(preencherPlanos);
+  };
+  const valor = el("input", { inputMode: "decimal", placeholder: "0,00", value: a.valor ? a.valor.toFixed(2).replace(".", ",") : "" });
+  const inicio = el("input", { type: "date", value: a.inicio ?? hoje() });
+  const status = opcoes(Object.entries(STATUS), a.status || "ativa");
+  const fs = el("fieldset", {},
+    campo("O que assina", servico, "cheio"), campo("Tipo de plano", plano), campo("Valor do plano (R$)", valor),
+    campo("Início", inicio), campo("Status", status),
+    el("button", { type: "button", className: "btn link danger cheio", textContent: "Remover assinatura", onclick: () => fs.remove() }));
+  fs.atualizarPlanos = () => preencherPlanos();
+  fs.ler = () => ({ id: a.id || novoId(), servico: servico.value.trim(), plano: plano.value, valor: lerValor(valor.value), inicio: inicio.value, status: status.value });
+  return fs;
+}
+
+function abrirForm(c = null) {
+  editando = c;
+  $("tituloForm").textContent = c ? "Editar cliente" : "Novo cliente";
+  $("nome").value = c ? c.nome : "";
+  $("instagram").value = c && c.instagram ? "@" + c.instagram : "";
+  $("linhas").replaceChildren(...(c ? c.assinaturas : [{}]).map(linhaAssinatura));
+  $("excluir").hidden = !c;
+  $("erro").hidden = true;
+  $("dialogo").showModal();
+}
+
+function erroForm(msg) { $("erro").textContent = msg; $("erro").hidden = false; }
+
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  const nome = $("nome").value.trim();
+  const instagram = limparInstagram($("instagram").value);
+  const assinaturas = [...$("linhas").children].map(f => f.ler());
+  if (!nome) return erroForm("Informe o nome da escolinha.");
+  if (instagram === null) return erroForm("Instagram inválido. Use @usuario ou o link do perfil.");
+  if (instagram && clientes.some(c => c.instagram === instagram && c !== editando)) return erroForm("Já existe um cliente com esse Instagram.");
+  if (assinaturas.some(a => !a.servico)) return erroForm("Informe o que o cliente assina, ou remova a assinatura.");
+  if (assinaturas.some(a => !a.plano)) return erroForm("Escolha o tipo de plano.");
+  if (assinaturas.some(a => a.valor === null)) return erroForm("Valor inválido. Use o formato 99,90.");
+  try {
+    await Banco.salvar([{ id: editando ? editando.id : novoId(), criadoEm: editando ? editando.criadoEm : new Date().toISOString(), nome, instagram, assinaturas }]);
+    $("dialogo").close();
+    await recarregar();
+  } catch (e) { erroForm("Não foi possível salvar: " + e.message); }
+};
+
+$("excluir").onclick = async () => {
+  if (!confirm(`Excluir "${editando.nome}" e as assinaturas dele? Isso não pode ser desfeito.`)) return;
+  try {
+    await Banco.excluir(editando.id);
+    $("dialogo").close();
+    await recarregar();
+  } catch (e) { erroForm("Não foi possível excluir: " + e.message); }
+};
+$("novo").onclick = $("vazioNovo").onclick = () => abrirForm();
+$("cancelar").onclick = () => $("dialogo").close();
+$("addLinha").onclick = () => $("linhas").append(linhaAssinatura());
+$("busca").oninput = desenhar;
+
+/* ---------- Tipos de plano ---------- */
+let aoCadastrarTipo = null;
+const opcoesCobranca = atual => {
+  const lista = COBRANCAS.some(([m]) => m === atual) ? COBRANCAS : [...COBRANCAS, [atual, `${atual} meses`]];
+  return lista.map(([m, t]) => el("option", { value: m, textContent: t, selected: m === atual }));
+};
+function erroTipo(msg) { $("erroTipo").textContent = msg; $("erroTipo").hidden = !msg; }
+
+function abrirTipos(aoCadastrar = null) {
+  aoCadastrarTipo = aoCadastrar;
+  $("tipoNome").value = "";
+  $("tipoCobranca").replaceChildren(...opcoesCobranca(1));
+  erroTipo("");
+  desenharTipos();
+  $("dialogoTipos").showModal();
+  if (aoCadastrar) $("tipoNome").focus();
+}
+
+async function mudarTipos(acao) {
+  try {
+    await acao();
+    await recarregar();
+    desenharTipos();
+    [...$("linhas").children].forEach(f => f.atualizarPlanos());
+    erroTipo("");
+    return true;
+  } catch (e) { erroTipo("Não foi possível salvar: " + e.message); return false; }
+}
+
+function desenharTipos() {
+  $("listaTipos").replaceChildren(...planos.map(p => {
+    const cobranca = el("select", { onchange: () => mudarTipos(() => Banco.salvarPlano({ nome: p.nome, meses: Number(cobranca.value) })) }, ...opcoesCobranca(p.meses));
+    cobranca.setAttribute("aria-label", "Cobrança do tipo " + p.nome);
+    const excluir = el("button", { type: "button", className: "btn link danger", textContent: "Excluir", onclick: () => {
+      const uso = clientes.filter(c => c.assinaturas.some(a => a.plano === p.nome)).length;
+      if (uso) return erroTipo(`"${p.nome}" está em uso por ${uso} cliente(s). Troque o plano deles antes de excluir.`);
+      if (confirm(`Excluir o tipo "${p.nome}"?`)) mudarTipos(() => Banco.excluirPlano(p.nome));
+    } });
+    excluir.setAttribute("aria-label", "Excluir tipo " + p.nome);
+    return el("li", {}, el("strong", { textContent: p.nome }), cobranca, excluir);
+  }));
+}
+
+$("formTipo").onsubmit = async ev => {
+  ev.preventDefault();
+  const nome = $("tipoNome").value.trim();
+  if (!nome) return erroTipo("Informe o nome do tipo.");
+  if (planos.some(p => semAcento(p.nome) === semAcento(nome))) return erroTipo("Esse tipo já existe.");
+  if (!await mudarTipos(() => Banco.salvarPlano({ nome, meses: Number($("tipoCobranca").value) }))) return;
+  $("tipoNome").value = "";
+  if (aoCadastrarTipo) { aoCadastrarTipo(nome); $("dialogoTipos").close(); }
+};
+$("fecharTipos").onclick = () => $("dialogoTipos").close();
+
+/* ---------- Backup ---------- */
+$("exportar").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ versao: 2, planos, clientes }, null, 2)], { type: "application/json" }));
+  el("a", { href: url, download: `clientes-${hoje()}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$("importar").onclick = () => $("arquivo").click();
+
+function validarBackup(dados) {
+  if (!dados || !Array.isArray(dados.clientes)) throw new Error("o arquivo não é um backup deste painel");
+  return dados.clientes.map(c => {
+    if (!c || typeof c.nome !== "string" || !c.nome.trim()) throw new Error("há um cliente sem nome");
+    return {
+      id: String(c.id || novoId()), nome: c.nome.trim(), criadoEm: String(c.criadoEm || new Date().toISOString()),
+      instagram: limparInstagram(String(c.instagram || "")) || "",
+      assinaturas: (Array.isArray(c.assinaturas) ? c.assinaturas : []).map(a => ({
+        id: String(a.id || novoId()), servico: String(a.servico || "Assinatura"), plano: String(a.plano || "Mensal"),
+        valor: Number(a.valor) >= 0 ? Number(a.valor) : 0,
+        inicio: /^\d{4}-\d{2}-\d{2}$/.test(a.inicio) ? a.inicio : "",
+        status: Object.hasOwn(STATUS, a.status) ? a.status : "ativa"
+      }))
+    };
+  });
+}
+// Junta os tipos do backup e cria (como mensais) os que só aparecem nas assinaturas.
+function planosDoBackup(dados, lista) {
+  const novos = (Array.isArray(dados.planos) ? dados.planos : [])
+    .filter(p => p && typeof p.nome === "string" && p.nome.trim() && Number.isInteger(p.meses) && p.meses >= 0)
+    .map(p => ({ nome: p.nome, meses: p.meses }));
+  for (const { plano } of lista.flatMap(c => c.assinaturas))
+    if (![...planos, ...novos].some(p => p.nome === plano)) novos.push({ nome: plano, meses: 1 });
+  return novos;
+}
+$("arquivo").onchange = async ev => {
+  const arq = ev.target.files[0];
+  ev.target.value = "";
+  if (!arq) return;
+  try {
+    const dados = JSON.parse(await arq.text());
+    const lista = validarBackup(dados);
+    if (!confirm(`Importar ${lista.length} cliente(s)? Quem já estiver cadastrado será atualizado com os dados do backup.`)) return;
+    await Banco.salvar(lista, planosDoBackup(dados, lista));
+    await recarregar();
+    avisar(`${lista.length} cliente(s) importado(s).`);
+  } catch (e) {
+    avisar("Não foi possível importar: " + (e instanceof SyntaxError ? "o arquivo não é um JSON válido" : e.message) + ".");
+  }
+};
+
+/* ---------- Início ---------- */
+(async () => {
+  try {
+    await Banco.abrir();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    await recarregar();
+  } catch (e) {
+    desenhar();
+    avisar("O banco local está bloqueado aqui, então nada será salvo. Abra o arquivo direto no navegador, fora do modo anônimo.");
+    document.querySelector(".tipos").disabled = $("novo").disabled = $("vazioNovo").disabled = $("importar").disabled = $("exportar").disabled = true;
+  }
+})();
+</script>
+</body>
+</html>
